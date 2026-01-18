@@ -1,0 +1,290 @@
+{
+  "name": "vocab_automation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1mqgbfa-RgNfLmPPO4L93FT737LVW6rbk",
+          "mode": "list",
+          "cachedResultName": "vocab_images",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1mqgbfa-RgNfLmPPO4L93FT737LVW6rbk"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f3d33d06-4cc9-48e9-bbd2-342b192f08d7",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "4X804836eyXW7bKp",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "db967241-31e3-435f-a463-9d74be59a286",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "4X804836eyXW7bKp",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5-20250929",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-5-20250929"
+        },
+        "text": "What's in this ima Extract all English-Finnish vocabulary word pairs from this image. Return ONLY a JSON array with this exact format: [{\"english\": \"word\", \"finnish\": \"käännös\", \"example\": \"example sentence if visible\", \"importance\": \"high/medium/low\"}]. If no vocabulary is found, return an empty array [].ge?",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "1b5bd362-3a53-4a95-a37d-ce166d66103e",
+      "name": "Analyze image",
+      "credentials": {
+        "anthropicApi": {
+          "id": "oblZFnDSdlhU5Bsw",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "  // Get Claude's response\n  const claudeResponse = $input.first().json.content[0].text;\n\n  // Remove markdown code block wrappers\n  const jsonString = claudeResponse.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\n  // Parse the JSON array\n  const vocabularyArray = JSON.parse(jsonString);\n\n  // Get date for tab name (format: YYYY-MM-DD)\n  const uploadDate = new Date().toISOString().split('T')[0];\n\n  // Prepare data with only English and Finnish columns\n  const vocabularyData = vocabularyArray.map(item => ({\n    english: item.english,\n    finnish: item.finnish\n  }));\n\n  // Return data along with the date for tab naming\n  return [{\n    json: {\n      date: uploadDate,\n      vocabulary: vocabularyData\n    }\n  }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        0
+      ],
+      "id": "7b31f06e-a393-49a7-bcbe-1fb504af69eb",
+      "name": "Get pairs of words"
+    },
+    {
+      "parameters": {
+        "jsCode": "  // Get the vocabulary array from the \"Get pairs of words\" node\n  const vocabularyArray = $('Get pairs of words').first().json.vocabulary;\n  const date = $('Get pairs of words').first().json.date;\n\n  // Split into individual items for Google Sheets\n  return vocabularyArray.map(item => ({\n    json: {\n      English: item.english,\n      Suomi: item.finnish,\n      SheetName: date\n    }\n  }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "c2df19f3-1da4-4eab-9104-4642c0265c33",
+      "name": "Split pairs"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1p3dk9bMaimtTNb4rjUtxBINShC46wd9hd9ZHuCYZYy4",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $json.SheetName }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "English": "={{ $json.English }}",
+            "Suomi": "={{ $json.Suomi }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "English",
+              "displayName": "English",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Suomi",
+              "displayName": "Suomi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "SheetName",
+              "displayName": "SheetName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1504,
+        0
+      ],
+      "id": "030ffcbc-869a-41b7-9ab4-a61de034064d",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "n8CyAQut3i5jJmXl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "documentId": {
+          "__rl": true,
+          "value": "1p3dk9bMaimtTNb4rjUtxBINShC46wd9hd9ZHuCYZYy4",
+          "mode": "id"
+        },
+        "title": "={{ $json.date }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "9f55ed72-80ad-4a53-b97b-93b0cb0d0599",
+      "name": "Create sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "n8CyAQut3i5jJmXl",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Get pairs of words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get pairs of words": {
+      "main": [
+        [
+          {
+            "node": "Create sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split pairs": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create sheet": {
+      "main": [
+        [
+          {
+            "node": "Split pairs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  }
+}
