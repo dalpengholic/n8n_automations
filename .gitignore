@@ -1,0 +1,50 @@
+# Environment variables and secrets
+.env
+.env.local
+*.key
+*.pem
+
+# n8n workflows with credentials
+*-credentials.json
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# API keys and tokens
+anthropic_api_key.txt
+google_credentials.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node modules (if using any local scripts)
+node_modules/
+package-lock.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Test data
+test_images/
+sample_data/

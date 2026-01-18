@@ -1,0 +1,92 @@
+#!/bin/bash
+
+# Pre-commit hook to prevent committing secrets
+# Install: cp .git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+
+set -e
+
+echo "🔒 Running security checks before commit..."
+
+# Color codes
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+ERRORS=0
+
+# Check 1: Prevent .env files from being committed
+echo "📋 Checking for .env files..."
+if git diff --cached --name-only | grep -qE "\.env$|\.env\.local$"; then
+    echo -e "${RED}❌ ERROR: .env file detected in staged files!${NC}"
+    echo "   The following files should NOT be committed:"
+    git diff --cached --name-only | grep -E "\.env$|\.env\.local$"
+    echo ""
+    echo "   To fix: git reset HEAD <file>"
+    ERRORS=$((ERRORS + 1))
+else
+    echo -e "${GREEN}✅ No .env files in commit${NC}"
+fi
+
+# Check 2: Scan for potential secrets in staged files
+echo "📋 Scanning for potential secrets..."
+PATTERN="(api[_-]?key|password|token|secret|credential|bearer|authorization).*[:=].*['\"]?[a-zA-Z0-9_-]{20,}['\"]?"
+
+if git diff --cached | grep -iE "$PATTERN" >/dev/null 2>&1; then
+    echo -e "${YELLOW}⚠️  WARNING: Potential secrets detected in staged changes:${NC}"
+    git diff --cached | grep -iE "$PATTERN" --color=always | head -10
+    echo ""
+    echo "   If these are actual secrets, DO NOT COMMIT!"
+    echo "   Review carefully. Type 'yes' to proceed anyway, or Ctrl+C to abort."
+    read -p "   Proceed? (yes/no): " response
+    if [ "$response" != "yes" ]; then
+        echo -e "${RED}❌ Commit aborted by user${NC}"
+        exit 1
+    fi
+else
+    echo -e "${GREEN}✅ No obvious secrets detected${NC}"
+fi
+
+# Check 3: Verify .gitignore is protecting sensitive files
+echo "📋 Checking .gitignore coverage..."
+SENSITIVE_FILES=(".env" ".env.local" ".claude/settings.local.json")
+MISSING_IGNORE=0
+
+for file in "${SENSITIVE_FILES[@]}"; do
+    if [ -f "$file" ]; then
+        if ! git check-ignore -q "$file" 2>/dev/null; then
+            echo -e "${RED}❌ WARNING: $file exists but is NOT in .gitignore!${NC}"
+            MISSING_IGNORE=$((MISSING_IGNORE + 1))
+        fi
+    fi
+done
+
+if [ $MISSING_IGNORE -eq 0 ]; then
+    echo -e "${GREEN}✅ All sensitive files properly ignored${NC}"
+else
+    echo -e "${YELLOW}⚠️  Some sensitive files may not be protected${NC}"
+fi
+
+# Check 4: Prevent credentials.json files
+echo "📋 Checking for credential files..."
+if git diff --cached --name-only | grep -qE "credentials?\.json$"; then
+    echo -e "${RED}❌ ERROR: credentials.json file detected!${NC}"
+    echo "   Do NOT commit credential files"
+    git diff --cached --name-only | grep -E "credentials?\.json$"
+    ERRORS=$((ERRORS + 1))
+else
+    echo -e "${GREEN}✅ No credential files in commit${NC}"
+fi
+
+# Summary
+echo ""
+if [ $ERRORS -gt 0 ]; then
+    echo -e "${RED}❌ Pre-commit checks FAILED with $ERRORS error(s)${NC}"
+    echo "   Fix the errors above before committing"
+    exit 1
+else
+    echo -e "${GREEN}✅ All pre-commit security checks passed!${NC}"
+    echo "   Proceeding with commit..."
+fi
+
+exit 0
