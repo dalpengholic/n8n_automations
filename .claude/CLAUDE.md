@@ -1,12 +1,13 @@
-# n8n English-Finnish Vocabulary Automation Project
+# n8n Workflow Automation Project
 
 ## Project Overview
 
-Automation system for English exam preparation (vocabulary learning support).
+n8n-based automation system with focus on building workflows from natural language requirements.
 
-- **Purpose**: Automatically extract English-Finnish word pairs from textbook images and save to Google Sheets
+- **Primary Capability**: Create n8n workflows from user descriptions
 - **Platform**: n8n (Raspberry Pi), Google Drive, Google Sheets, Claude Vision API
-- **Workflow**: Image upload → Automatic analysis → Save to spreadsheet
+- **Example Use Case**: Automatically extract English-Finnish word pairs from textbook images and save to Google Sheets
+- **Workflow Pattern**: Trigger → Process → Output (with error handling)
 
 ## Environment Information
 
@@ -40,7 +41,7 @@ Automation system for English exam preparation (vocabulary learning support).
     ├── CLAUDE.md                       # (this file)
     ├── settings.json
     ├── agents/
-    │   ├── n8n-workflow-helper.md
+    │   ├── n8n-workflow-helper.md      # PRIMARY: Workflow creation & debugging
     │   └── vocabulary-processor.md
     ├── memory/                         # Learning and pattern tracking
     │   ├── learnings.md
@@ -52,13 +53,56 @@ Automation system for English exam preparation (vocabulary learning support).
         │   ├── self-improvement/
         │   └── workflow-optimization/
         └── project/                    # Project-specific skills
-            ├── n8n-debug/
-            └── vocabulary-extract/
+            ├── n8n-workflow-builder/   # NEW: Create workflows from requirements
+            │   ├── SKILL.md
+            │   ├── reference/
+            │   │   └── nodes.md        # Complete n8n node reference
+            │   └── templates/          # Ready-to-use workflow templates
+            │       ├── README.md
+            │       ├── drive-to-vision-sheets.json
+            │       └── webhook-to-sheets.json
+            ├── n8n-debug/              # Troubleshooting & debugging
+            └── vocabulary-extract/      # Vocabulary-specific logic
 ```
+
+## How to Use This Configuration
+
+### Creating New Workflows
+
+**Simple Request**:
+```
+"Create a workflow that monitors my Drive folder and sends email alerts for new files"
+```
+
+**The n8n-workflow-helper agent will**:
+1. Ask clarifying questions (folder ID, email address, etc.)
+2. Use `n8n-workflow-builder` skill to generate complete workflow JSON
+3. Provide import instructions
+4. Explain configuration requirements
+
+**Complex Request**:
+```
+"Build an automation that extracts data from images in Drive using Claude Vision and saves to Sheets"
+```
+
+**The agent will**:
+1. Use the `drive-to-vision-sheets.json` template as base
+2. Customize for your specific needs
+3. Add error handling and validation
+4. Provide complete working solution
+
+### Available Workflow Templates
+
+Located in `.claude/skills/project/n8n-workflow-builder/templates/`:
+
+1. **drive-to-vision-sheets.json**: Google Drive → Claude Vision → Sheets
+2. **webhook-to-sheets.json**: Webhook endpoint → Sheets with validation
+
+See template README for import instructions and customization.
 
 ## Main Workflows
 
-### n8n Pipeline
+### Example: Vocabulary Extraction Pipeline
 1. **Google Drive Trigger**: Monitor specific folder for new files
 2. **Download Image**: Download uploaded images
 3. **Base64 Conversion**: Encode image for API transmission
@@ -244,6 +288,15 @@ fi
 - `.git-hooks/pre-commit`: Automatically executed security check script
 
 ## Update History
+
+### 2026-01-21
+- **Added n8n workflow builder capabilities** (PRIMARY FEATURE):
+  - Created `n8n-workflow-builder` skill for generating workflows from natural language
+  - Added comprehensive n8n node reference documentation
+  - Created workflow templates (drive-to-vision-sheets, webhook-to-sheets)
+  - Enhanced `n8n-workflow-helper` agent to create workflows (not just debug)
+  - Added template import/customization guides
+  - **New capability**: Users can now request workflows in plain English
 
 ### 2026-01-18
 - **Added memory system and core learning skills**:
